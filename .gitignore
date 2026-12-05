@@ -1,5 +1,8 @@
 HELP.md
 target/
+INTERVIEW_NOTES.md
+.env
+*.env
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
