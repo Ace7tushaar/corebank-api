@@ -67,6 +67,10 @@ public class Account {
 		balancePaise = result;
 	}
 
+	public boolean isLockedAt(Instant now) {
+		return lockedUntil != null && now.isBefore(lockedUntil);
+	}
+
 	public void registerFailedPin(int maxAttempts, Duration lockDuration, Instant now) {
 		failedPinAttempts = failedPinAttempts + 1;
 		if (failedPinAttempts >= maxAttempts) {

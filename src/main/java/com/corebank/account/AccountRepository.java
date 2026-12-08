@@ -6,9 +6,11 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select account from Account account where account.accountNumber = :accountNumber")
-	java.util.Optional<Account> findByAccountNumberForUpdate(@Param("accountNumber") long accountNumber);
+	Optional<Account> findByAccountNumberForUpdate(@Param("accountNumber") long accountNumber);
 }
