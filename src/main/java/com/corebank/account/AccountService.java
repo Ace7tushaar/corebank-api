@@ -1,5 +1,6 @@
 package com.corebank.account;
 
+import com.corebank.common.time.Timestamps;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +27,7 @@ public class AccountService {
 	@Transactional
 	public AccountResponse create(CreateAccountRequest request) {
 		String pinHash = passwordEncoder.encode(request.pin());
-		Account account = new Account(request.holderName().trim(), pinHash, clock.instant());
+		Account account = new Account(request.holderName().trim(), pinHash, Timestamps.nowMicros(clock));
 		Account saved = accountRepository.save(account);
 		return toResponse(saved);
 	}
