@@ -1,0 +1,127 @@
+# The app must be running (.\mvnw.cmd spring-boot:run). Re-running a deposit or
+# transfer request with its same account and fixed Idempotency-Key replays the
+# result instead of applying it again. A full-file run creates fresh accounts,
+# so its account-scoped keys are new.
+
+@base = http://localhost:8080/api/v1
+
+### Create source account
+# @name createSource
+POST {{base}}/accounts
+Content-Type: application/json
+
+{
+  "holderName": "REST Client Demo Source",
+  "pin": "1234"
+}
+
+### Create destination account
+# @name createDestination
+POST {{base}}/accounts
+Content-Type: application/json
+
+{
+  "holderName": "REST Client Demo Destination",
+  "pin": "1234"
+}
+
+### Deposit into source account
+# @name depositSourceFirst
+POST {{base}}/accounts/{{createSource.response.body.$.accountNumber}}/deposits
+Idempotency-Key: demo-deposit-01
+Content-Type: application/json
+
+{
+  "amountPaise": 5000
+}
+
+### Deposit again to provide enough entries for statement pagination
+# @name depositSourceSecond
+POST {{base}}/accounts/{{createSource.response.body.$.accountNumber}}/deposits
+Idempotency-Key: demo-deposit-02
+Content-Type: application/json
+
+{
+  "amountPaise": 2500
+}
+
+### Transfer 1000 paise
+# @name transferDemo
+POST {{base}}/transfers
+Idempotency-Key: demo-transfer-01
+Content-Type: application/json
+
+{
+  "fromAccount": {{createSource.response.body.$.accountNumber}},
+  "toAccount": {{createDestination.response.body.$.accountNumber}},
+  "amountPaise": 1000,
+  "pin": "1234"
+}
+
+### Replay the same transfer (expect 200 and Idempotent-Replayed: true)
+# @name replayTransfer
+POST {{base}}/transfers
+Idempotency-Key: demo-transfer-01
+Content-Type: application/json
+
+{
+  "fromAccount": {{createSource.response.body.$.accountNumber}},
+  "toAccount": {{createDestination.response.body.$.accountNumber}},
+  "amountPaise": 1000,
+  "pin": "1234"
+}
+
+### Read source account (expect balancePaise 6500)
+# @name getSourceAfterTransfer
+GET {{base}}/accounts/{{createSource.response.body.$.accountNumber}}
+
+### Read destination account (expect balancePaise 1000)
+# @name getDestinationAfterTransfer
+GET {{base}}/accounts/{{createDestination.response.body.$.accountNumber}}
+
+### Attempt a transfer larger than the remaining source balance (expect 422)
+# @name insufficientFunds
+POST {{base}}/transfers
+Idempotency-Key: demo-insufficient-01
+Content-Type: application/json
+
+{
+  "fromAccount": {{createSource.response.body.$.accountNumber}},
+  "toAccount": {{createDestination.response.body.$.accountNumber}},
+  "amountPaise": 7000,
+  "pin": "1234"
+}
+
+### Attempt a transfer with an incorrect PIN (expect 401)
+# @name wrongPin
+POST {{base}}/transfers
+Idempotency-Key: demo-wrong-pin-01
+Content-Type: application/json
+
+{
+  "fromAccount": {{createSource.response.body.$.accountNumber}},
+  "toAccount": {{createDestination.response.body.$.accountNumber}},
+  "amountPaise": 100,
+  "pin": "9999"
+}
+
+### Reuse the successful transfer key with a different amount (expect 409)
+# @name reusedKeyDifferentAmount
+POST {{base}}/transfers
+Idempotency-Key: demo-transfer-01
+Content-Type: application/json
+
+{
+  "fromAccount": {{createSource.response.body.$.accountNumber}},
+  "toAccount": {{createDestination.response.body.$.accountNumber}},
+  "amountPaise": 1001,
+  "pin": "1234"
+}
+
+### Read the first statement page (expect 2 items and hasMore=true)
+# @name statementPage1
+GET {{base}}/accounts/{{createSource.response.body.$.accountNumber}}/statement?limit=2
+
+### Read the next statement page using nextCursor
+# @name statementPage2
+GET {{base}}/accounts/{{createSource.response.body.$.accountNumber}}/statement?limit=2&cursor={{statementPage1.response.body.$.nextCursor}}
