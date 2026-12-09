@@ -185,9 +185,6 @@ The current suite contains 64 tests, including the T1-T5 real-PostgreSQL
 concurrency suite. The concurrency tests call services directly and use
 independent accounts for each case.
 
-CI runs the full suite on every push to `main` and pull request against a
-PostgreSQL 17 service container.
-
 - **T1:** Opposite-direction transfers preserve balances and ledger consistency
   under contention.
 - **T2:** Concurrent transfers across many accounts, including a three-account
@@ -204,6 +201,9 @@ that no account balance is negative, and that each balance reconciles with its
 deposit and transfer ledger entries. It also checks that the latest ledger
 balance matches the account balance and each transfer has exactly one outgoing
 and one incoming entry.
+
+CI runs the full suite on every push to `main` and pull request against a
+PostgreSQL 17 service container.
 
 ### Verified by breaking it
 
