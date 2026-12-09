@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        # This is the local-development placeholder from scripts/create-databases.sql.
+        # The container exists only for the duration of this CI run.
+        env:
+          POSTGRES_USER: corebank
+          POSTGRES_PASSWORD: corebank
+          POSTGRES_DB: corebank_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U corebank -d corebank_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_TEST_URL: jdbc:postgresql://localhost:5432/corebank_test
+      DB_TEST_USER: corebank
+      DB_TEST_PASSWORD: corebank
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Make Maven wrapper executable
+        run: chmod +x mvnw
+      - name: Build and test
+        run: ./mvnw -B clean verify
+      - name: Upload Surefire reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports

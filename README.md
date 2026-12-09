@@ -1,4 +1,5 @@
 # CoreBank API
+![CI](https://github.com/Ace7tushaar/corebank-api/actions/workflows/ci.yml/badge.svg)
 
 CoreBank is a small banking REST API focused on safe concurrent money movement.
 It demonstrates account funding, transfers, idempotent retries, and ledger-backed
@@ -183,6 +184,9 @@ contains `entryId`, `entryType`, `amountPaise`, `balanceAfterPaise`,
 The current suite contains 64 tests, including the T1-T5 real-PostgreSQL
 concurrency suite. The concurrency tests call services directly and use
 independent accounts for each case.
+
+CI runs the full suite on every push to `main` and pull request against a
+PostgreSQL 17 service container.
 
 - **T1:** Opposite-direction transfers preserve balances and ledger consistency
   under contention.
